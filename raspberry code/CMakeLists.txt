@@ -33,6 +33,8 @@ project(Raspberry_Code C CXX ASM)
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
+
+
 # Add executable. Default name is the project name, version 0.1
 
 add_executable(Raspberry_Code Raspberry_Code.c )
@@ -47,7 +49,10 @@ pico_enable_stdio_usb(Raspberry_Code 0)
 # Add the standard library to the build
 target_link_libraries(Raspberry_Code
         pico_stdlib
-        hardware_pwm)
+        hardware_pwm
+        tinyusb_device
+        tinyusb_board
+)
 
 # Add the standard include files to the build
 target_include_directories(Raspberry_Code PRIVATE
