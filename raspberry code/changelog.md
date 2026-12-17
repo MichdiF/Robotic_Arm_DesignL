@@ -1,3 +1,8 @@
+## version 0.31
+- next improvements for communication
+- fixing issues with stopping the motor
+- added an indicator in form of LED on board for testing purposes
+
 ## version 0.3
 - improvements for communication
 - stepper motor control
