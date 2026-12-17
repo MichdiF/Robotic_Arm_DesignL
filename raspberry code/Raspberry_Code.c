@@ -1,6 +1,6 @@
 #include "pico/stdlib.h"
 #include "hardware/pwm.h"
-#include "tusb.h"
+#include <stdio.h>
 #include <string.h>
 
 
@@ -16,12 +16,14 @@ int main() {
     const uint Motor_Dir_Pin = 13;
     const uint Motor_Step_Pin = 14;
 
+        //Testing purpose
+    const uint Board_Diode_PIN = 25;
 
         //motor data
     const float StepAngle = 1.8f; 
 
 
-    int PIN_1_angle = 180;
+    int PIN_1_angle = 18;
     int PIN_2_angle = 0;
     int PIN_3_angle = 0;
     int PIN_4_angle = 0;
@@ -34,6 +36,7 @@ int main() {
     float Motor_angle = 0;
     int Motor_angle_required = 180;
     bool Do_step = false;
+    bool signal  = false;
 
     //frequency (hz)
     uint16_t frequency = 60;
@@ -43,7 +46,9 @@ int main() {
     gpio_set_dir(Motor_Dir_Pin, GPIO_OUT);
     gpio_init(Motor_Step_Pin);
     gpio_set_dir(Motor_Step_Pin, GPIO_OUT);
-
+    //Testing purpose
+    gpio_init(Board_Diode_PIN);
+    gpio_set_dir(Board_Diode_PIN, GPIO_OUT);
 
     gpio_set_function(Serwo_PIN_1, GPIO_FUNC_PWM);
     gpio_set_function(Serwo_PIN_2, GPIO_FUNC_PWM);
@@ -91,6 +96,7 @@ int main() {
   
     //buffer for data from USB
     char buffer[128];
+    int buf_idx = 0;
 
 
 
@@ -100,15 +106,19 @@ int main() {
     while (true) {
     Motor_counter--;
     //read data from USB
-    while (tud_cdc_available() > 0) {
-        if (fgets(buffer, sizeof(buffer), stdin) != NULL) {
-            buffer[strcspn(buffer, "\r\n")] = 0;
-        }    
-   
-        if (strlen(buffer) > 0) {
-            int parsed_count = sscanf(buffer, "%d,%d,%d,%d,%d,%d",&Motor_angle_required, &PIN_1_angle,
-                 &PIN_2_angle, &PIN_3_angle, &PIN_4_angle, &PIN_5_angle );
+   int c;
+    while ((c = getchar_timeout_us(0)) != PICO_ERROR_TIMEOUT) {
+    if (c == '\r' || c == '\n') {
+        buffer[buf_idx] = '\0';
+        if (buf_idx > 0) {
+            sscanf(buffer, "%d,%d,%d,%d,%d,%d",&Motor_angle_required, &PIN_1_angle,
+                 &PIN_2_angle, &PIN_3_angle, &PIN_4_angle, &PIN_5_angle);
+            buf_idx = 0;
         }
+    }
+     else if (buf_idx < sizeof(buffer) - 1) {
+        buffer[buf_idx++] = c;
+    }
     }
     Do_step = false;
     float diff = (float)Motor_angle_required - Motor_angle;
@@ -127,16 +137,20 @@ int main() {
     }
 
     if(Motor_counter <= 0 && Do_step == true) {
-        bool signal = gpio_get(Motor_Step_Pin);
-        gpio_put(Motor_Step_Pin, !signal);
+
+
+        signal = !signal;
+
+        gpio_put(Motor_Step_Pin, signal);
+        //Testing purpose
+        gpio_put(Board_Diode_PIN, signal);
 
         if (signal == 0 && Motor_angle - Motor_angle_required < 0) {
             Motor_angle += StepAngle;
 
         }
-          if (signal == 0 && Motor_angle - Motor_angle_required > 0) {
+        else if (signal == 0 && Motor_angle - Motor_angle_required > 0) {
             Motor_angle -= StepAngle;
-
         }
 
     }
