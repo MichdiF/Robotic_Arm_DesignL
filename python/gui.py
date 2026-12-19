@@ -24,8 +24,10 @@ from PySide6.QtWidgets import (
 
 BAUDRATE = 115200
 SEND_DELAY_MS = 50
-CAM_WIDTH = 
-CAM_HEIGHT = 
+CAM_WIDTH = 320
+CAM_HEIGHT = 240
+
+FIRMWARE_SUPPORTS_STOP_HOME = False
 
 AXES = [
   ("Silnik krokowy)" , 0 , 360, 0),
