@@ -96,7 +96,7 @@ int main() {
   
     //buffer for data from USB
     char buffer[128];
-    int buf_idx = 0;
+    int rx_len = 0;
 
 
 
@@ -106,20 +106,25 @@ int main() {
     while (true) {
     Motor_counter--;
     //read data from USB
+        
+
+
    int c;
     while ((c = getchar_timeout_us(0)) != PICO_ERROR_TIMEOUT) {
-    if (c == '\r' || c == '\n') {
-        buffer[buf_idx] = '\0';
-        if (buf_idx > 0) {
-            sscanf(buffer, "%d,%d,%d,%d,%d,%d",&Motor_angle_required, &PIN_1_angle,
-                 &PIN_2_angle, &PIN_3_angle, &PIN_4_angle, &PIN_5_angle);
-            buf_idx = 0;
+        if (c == '\r' || c == '\n') {
+            if (rx_len > 0) {
+                buffer[rx_len] = '\0';
+                sscanf(buffer, "%d,%d,%d,%d,%d,%d",&Motor_angle_required, &PIN_1_angle,
+                     &PIN_2_angle, &PIN_3_angle, &PIN_4_angle, &PIN_5_angle );
+                rx_len = 0;
+            }
+        } else if (rx_len < (int)sizeof(buffer) - 1) {
+            buffer[rx_len++] = (char)c;
+        } else {
+            rx_len = 0;   // za dluga linia - odrzuc
         }
     }
-     else if (buf_idx < sizeof(buffer) - 1) {
-        buffer[buf_idx++] = c;
-    }
-    }
+
     Do_step = false;
     float diff = (float)Motor_angle_required - Motor_angle;
     if (diff >= StepAngle * 0.5f || diff <= -StepAngle * 0.5f) {
